@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山手線てくてく一周</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 友達同士の当日用しおり。落ち着いていて、片手で使える。
+   IDEA: 山手線の駅名標。次の駅が駅名標として大きく出る。
+   PICTURE: 実際の駅の位置で描いた山手線の輪と、歩いた所が緑に塗られていく。
+   COLOUR and TYPE: 白地＋山手線の黄緑＋墨色、夜は深い緑黒。Zen Maru Gothic。
+   LAYOUT: 駅名標 → 輪の地図 → 時刻表（大きな時刻）→ 位置共有の手順 → 区間ルート。 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1710);--ink:light-dark(#1b2420,#e9f1ea);--sub:light-dark(#66716b,#9aab9f);
+--g:#80c241;--gd:light-dark(#3f7d17,#9bd65f);--line:light-dark(#e3e9e4,#223326);--card:light-dark(#f4f8f2,#142218);--red:#e4502b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+a{color:var(--gd)}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+header{padding:22px 0 10px}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:0;font-weight:900;text-wrap:balance}
+.meta{color:var(--sub);margin:6px 0 0}
+h2{font-size:22px;margin:0 0 12px;font-weight:900}
+section{padding:26px 0;border-top:1px solid var(--line)}
+/* 駅名標 */
+.sign{margin:14px 0 0;border:2px solid var(--ink);border-radius:6px;overflow:hidden;background:light-dark(#fff,#f3f6f2);color:#1b2420}
+.sign .lab{display:flex;justify-content:space-between;font-size:13px;padding:8px 12px 0;color:#55615a}
+.sign .nm{text-align:center;font-weight:900;font-size:clamp(40px,13vw,64px);line-height:1.15;padding:2px 8px 6px;letter-spacing:.06em}
+.sign .bar{background:var(--g);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-weight:700;font-size:15px;color:#13240b;padding:6px 10px}
+.sign .bar span:last-child{text-align:right}
+.sign .no{background:#fff;border:2px solid #1b2420;border-radius:4px;padding:0 6px;font-size:13px}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stat div{background:var(--card);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:22px;line-height:1.2;white-space:nowrap}
+.stat small{color:var(--sub);font-size:13px}
+.plan{font-size:14px;color:var(--sub);margin:0 0 10px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font:inherit;font-weight:700;font-size:16px;text-decoration:none;border:2px solid var(--gd);background:transparent;color:var(--gd);cursor:pointer;padding:6px 10px;text-align:center}
+.btn.main{background:var(--g);border-color:var(--g);color:#13240b}
+.btn:focus-visible,.chk:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.undo{background:none;border:0;color:var(--sub);font:inherit;font-size:14px;text-decoration:underline;margin-top:8px;cursor:pointer;min-height:44px}
+/* 地図 */
+.fig{position:relative;height:min(118vw,560px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+/* 時刻表 */
+ol.tt{list-style:none;margin:0;padding:0}
+.tt li{display:grid;grid-template-columns:64px minmax(0,1fr) 48px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tt .t{font-size:22px;font-weight:700;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tt .t small{display:block;font-size:12px;color:var(--sub);font-weight:500;margin-top:4px}
+.tt .s{font-weight:700;font-size:18px;line-height:1.3}
+.tt .s small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
+.tt .s a{font-size:13px;font-weight:500}
+.tt li.done .t,.tt li.done .s>span{color:var(--sub);text-decoration:line-through;text-decoration-color:var(--g)}
+.tt li.next{background:var(--card);border-radius:10px;padding-inline:8px;border-bottom-color:transparent}
+.chk{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:transparent;font:inherit;font-size:20px;color:transparent;cursor:pointer}
+.done .chk{background:var(--g);border-color:var(--g);color:#13240b}
+.brk{font-size:13px;color:var(--red);font-weight:700}.ok{font-size:13px;color:var(--gd);font-weight:700}.brk2{font-size:13px;color:var(--sub);font-weight:700}
+.s small.brk,.s small.ok{display:inline-block;margin-right:6px}
+ol.how{padding-left:1.4em;margin:0}ol.how li{margin:4px 0}
+.note{font-size:14px;color:var(--sub)}
+footer{padding:20px 0 40px;font-size:13px;color:var(--sub)}
+#fin{position:fixed;inset:0;z-index:10;background:#0d1710;color:#eef5ea;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px 18px;text-align:center;opacity:0;transition:opacity .4s}
+#fin.on{display:flex}#fin.show{opacity:1}
+#fin svg{width:min(72vw,300px);height:min(46vh,380px);overflow:visible}
+#fin canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#fin .fd{fill:#0d1710;stroke:rgba(255,255,255,.35);stroke-width:2;transition:fill .3s,stroke .3s}
+#fin.lit .fd{fill:#80c241;stroke:#eef5ea}
+#fin .tx{position:relative;z-index:1;opacity:0;transform:translateY(10px);transition:opacity .7s,transform .7s}
+#fin.txt .tx{opacity:1;transform:none}
+#fin .k{font-size:14px;color:#9bd65f;letter-spacing:.1em}
+#fin .big{font-size:clamp(40px,12vw,60px);font-weight:900;line-height:1.1;margin:0}
+#fin .fs{margin-bottom:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:min(100%,220px);margin-top:6px}
+#fin .fs div{background:rgba(255,255,255,.07);border-radius:10px;padding:8px 6px}
+#fin .fs small{display:block;font-size:12px;color:#a9bba9}#fin .fs b{font-size:18px;white-space:nowrap}
+#fin .tm{font-size:14px;color:#a9bba9;margin:4px 0 8px}
+#fin .btn{border-color:#80c241;color:#13240b;background:#80c241;min-width:180px;position:relative;z-index:1}
+.tips{margin-top:16px;display:grid;gap:10px}
+.tips div{background:var(--card);border-radius:12px;padding:12px 14px}
+.tips h3{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--gd)}
+.tips p{margin:0;font-size:15px;line-height:1.65}.tips p+p{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.tt details{margin-top:4px}.tt summary{font-size:13px;color:var(--gd);cursor:pointer;min-height:32px;display:flex;align-items:center;font-weight:700}
+.tt details p{margin:2px 0 6px;font-size:14px;font-weight:500;line-height:1.6}
+.tt details b{color:var(--sub);font-size:12px;display:block}
+.chk.arm{border-color:var(--red);color:var(--red)}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;width:max-content;max-width:calc(100% - 28px);display:none}
+#toast.on{display:block}
+@media (prefers-reduced-motion:no-preference){.walk{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>山手線てくてく一周</h1>
+  <p class="meta">12月12日（土）7:00 東京駅スタート・内回り（反時計回り）・全30駅 約37km</p>
+</header>
+
+<div id="now"></div>
+
+<section>
+  <h2>いまどこまで</h2>
+  <div class="fig"><svg id="map" role="img" aria-label="山手線の駅と歩いた区間の地図"></svg></div>
+  <p class="note">緑の線が歩き終わった区間、点滅しているのがいまの駅か次の駅です。駅の位置は実際の地図どおりです。</p>
+</section>
+
+<section>
+  <h2>時刻表</h2>
+  <p class="plan">時刻は見込みです。上の「着いた」「出発」を押すと、その時刻からあとの時刻が組み直されます。遅れているときは現在時刻に合わせて動きます。</p>
+  <ol class="tt" id="tt"></ol>
+</section>
+
+<footer>歩く時間は時速4km、撮影は各駅5分（新宿は少し長め、池袋は昼食、渋谷は休憩）で計算しています。チェックはこのスマホの中だけに残ります。</footer>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="fin" role="dialog" aria-modal="true" aria-label="ゴール">
+  <canvas id="finFx"></canvas>
+  <svg id="finSvg" viewBox="0 0 300 380" aria-hidden="true"></svg>
+  <div class="tx k">JY01 東京 ゴール</div>
+  <p class="tx big">一周達成</p>
+  <div class="tx fs" id="finStats"></div>
+  <button class="tx btn" id="finClose">とじる</button>
+</div>
+<script>
+{
+const S=[
+["東京",35.6812996,139.7670658,null,"7:00",0,"丸の内駅舎前でオープニング"],
+["神田",35.6922027,139.7710386,"7:20","7:25",1.3],
+["秋葉原",35.698383,139.7730717,"7:37","7:42",0.8],
+["御徒町",35.7075185,139.7748564,"7:52","7:57",0.7],
+["上野",35.7132743,139.7767286,"8:07","8:12",0.7],
+["鶯谷",35.7214573,139.7780133,"8:30","8:35",1.2],
+["日暮里",35.7281578,139.7706414,"8:53","8:58",1.2],
+["西日暮里",35.7319896,139.7668852,"9:07","9:12",0.6],
+["田端",35.7381581,139.7608154,"9:26","9:31",0.9],
+["駒込",35.7365665,139.7470098,"9:57","10:02",1.7],
+["巣鴨",35.7335201,139.7392568,"10:14","10:19",0.8],
+["大塚",35.7318105,139.7282482,"10:37","10:42",1.2],
+["池袋",35.7295028,139.7109001,"11:11","12:00",1.9,"昼食"],
+["目白",35.7211655,139.7065767,"12:20","12:25",1.3],
+["高田馬場",35.7125654,139.7038615,"12:40","12:45",1.0],
+["新大久保",35.7012459,139.7002258,"13:08","13:13",1.5],
+["新宿",35.688847,139.7010294,"13:34","13:45",1.4],
+["代々木",35.6830905,139.7022262,"13:57","14:02",0.8],
+["原宿",35.6700901,139.7024662,"14:26","14:31",1.6],
+["渋谷",35.6580339,139.7016358,"14:51","15:20",1.3,"カフェ休憩"],
+["恵比寿",35.6467145,139.7100818,"15:46","15:51",1.7],
+["目黒",35.6341732,139.7157907,"16:15","16:20",1.6,"このあたりで日没"],
+["五反田",35.6261591,139.7236022,"16:40","16:45",1.3],
+["大崎",35.6199381,139.7282409,"17:00","17:05",1.0],
+["品川",35.6284713,139.7387597,"17:38","17:43",2.2,"いちばん長い区間"],
+["高輪ゲートウェイ",35.6355207,139.7406809,"17:58","18:03",1.0],
+["田町",35.6457361,139.7475624,"18:23","18:28",1.3],
+["浜松町",35.6553513,139.7571419,"18:51","18:56",1.5],
+["新橋",35.666379,139.7583398,"19:14","19:19",1.2],
+["有楽町",35.6750133,139.7630204,"19:36","19:41",1.1],
+["東京",35.6812996,139.7670658,"19:53",null,0.8,"ゴール。ライトアップの駅舎前でエンディング"]
+];
+/* 話のネタ（ネットで確認済み）。M[i]＝i番目の駅の豆知識（複数）、D[i]＝ひとつ前の駅から i 番目の駅までの道中 */
+const M=[
+["丸の内駅舎は1914年に完成した辰野金吾の設計。戦争で焼けたドームと3階を、2012年に建ったころの姿へ復原した。国の重要文化財。",
+ "南北のドームの天井を見上げると、鷲や干支のレリーフが飾られている。",
+ "丸の内駅舎の中には、東京駅開業の翌年1915年に開業した「東京ステーションホテル」がある。",
+ "松本清張はこのホテルに泊まり、客室から見えたホームから小説『点と線』の時刻表トリックを思いついた、と言われる。"],
+["「神田」は伊勢神宮に納める稲を育てる田（神田）があったことから、という説がある。",
+ "山手線が輪になったのは1925年11月1日、神田〜上野がつながったとき。それまでは中央線を使った「の」の字の運転だった。",
+ "神田駅の開業は1919年3月1日。",
+ "駅は、表面にレンガのタイルを貼った鉄筋コンクリートの高架の上にある。ベルリンの高架鉄道を手本にした造りとされる。"],
+["明治のはじめの大火のあと、火よけの空き地に火事よけの神社が置かれた。人々が「秋葉さま」と呼んだその原っぱ「秋葉の原」が地名の由来。",
+ "駅の中で、総武線が山手線の高架のさらに上を十字に横切っている。",
+ "1890年、上野からの貨物を扱う駅として開業した。",
+ "読み方は「あきはのはら」「あきばはら」などと変わり、「あきはばら」に落ち着いたのは1911年とされる（1907年とする資料もある）。"],
+["江戸時代、馬に乗ることを許されず、徒歩で将軍を守った下級武士「御徒（おかち）」の組屋敷があったことが名前の由来。",
+ "山手線が輪になったのと同じ1925年11月1日に開業した。",
+ "山手線の駅では、高輪ゲートウェイ（2020年）、西日暮里（1971年）に次いで3番目に新しい。",
+ "御徒町は江戸時代から金属工芸の職人が集まる町で、明治以降は装飾品づくりが盛んになり、今の宝石の町につながった。"],
+["1883年に開業した、東北・北へ向かう玄関口。",
+ "上野公園の西郷隆盛像は1898年の除幕で、作者は高村光雲。連れている薩摩犬は、別の彫刻家・後藤貞行の作。",
+ "上野動物園に初めてパンダ（カンカンとランラン）が来たのは1972年。日中国交正常化の記念だった。",
+ "地名の由来には、草木の茂る原野だったから、藤堂高虎が故郷の伊賀上野に地形が似ていると言ったから、東の「下谷」に対して「上野」と呼んだから、などの説がある。"],
+["江戸時代、寛永寺の住職が京都から鶯を取り寄せて根岸の里に放ち、鶯の名所になった、という話が残る。",
+ "正岡子規が亡くなるまで暮らした「子規庵」が、駅から歩いて5分ほど。今の建物は戦後に再建されたもの。",
+ "2024年度の乗車人数は1日約2万4千人。ちなみに山手線でいちばん少ないのは高輪ゲートウェイ（約1万4千人）。",
+ "1912年7月11日開業。"],
+["もとは「新堀（にいほり）」。一日中いても飽きない「日暮らしの里」という意味で、「日暮里」の字が当てられた。",
+ "駅前に太田道灌の騎馬像が立つ。成田空港へ行く京成スカイライナーの乗り換え駅でもある。",
+ "1905年、常磐線の前身・日本鉄道の駅として開業した。",
+ "「新堀」の名は、田んぼに水を引く新しい堀を開いたことから、と考えられている。"],
+["1971年開業。2020年に高輪ゲートウェイができるまで、山手線でいちばん新しい駅だった。",
+ "地下鉄千代田線と乗り換えるためにつくられた駅。山手線の30駅のうち、昭和に開業したのはここだけ。",
+ "日暮里〜西日暮里は0.5kmで、山手線でいちばん短い駅間。",
+ "「西」日暮里なのに、実際は日暮里駅の北にある。"],
+["大正から昭和のはじめ、芥川龍之介ら作家や画家が多く住み「田端文士村」と呼ばれた。北口から歩いて2分の所に、無料の記念館がある。",
+ "地名は「田んぼの端」から、という説が一般的。台地の崖の上と下の境目にあり、山の手と下町の境の駅と言われる。",
+ "1896年に日本鉄道の駅として開業。同じ年の暮れには、ここから土浦線（今の常磐線）が出て、1905年まで田端が起点だった。",
+ "開業したころは山手線の駅ではなく、今で言う東北本線の駅だった。「山手線」という名前がついたのは1909年。"],
+["徒歩圏に、柳沢吉保が自ら設計した大名庭園「六義園」がある。",
+ "桜のソメイヨシノは江戸の終わりから明治のはじめに、このあたりの染井村で生まれたとされる。北口の公園に発祥の碑がある。",
+ "1910年開業。構内のツツジの植え込みで「関東の駅百選」に選ばれている。",
+ "発車メロディは「さくらさくら」。ソメイヨシノを生んだのが、このあたりの染井の植木職人とされるから。"],
+["「おばあちゃんの原宿」と呼ばれる巣鴨地蔵通り商店街と、とげぬき地蔵（高岩寺）がある。縁日は毎月4のつく日（4日・14日・24日）。",
+ "江戸時代は、中山道の最初の宿場・板橋までの途中の休憩所（立場）としてにぎわった。商店街の入口の眞性寺には、旅人を見守った江戸六地蔵がある。",
+ "1903年4月1日に、大塚・池袋と同じ日に開業した。",
+ "地名は「鴨が巣を作る池があったから」という説が知られるが、古い記録の「洲処面」「菅面」などが変わったもの、という説もある。"],
+["都電荒川線（東京さくらトラム）が駅前を走る。東京で今も走る都電はこの路線だけ。",
+ "荒川線の前身は1911年に開業した王子電気軌道。山手線の駅で都電と接続するのは大塚だけ。",
+ "もとは今の地下鉄・新大塚駅のあたりにつくる予定だったが、計画が変わって今の場所になった。",
+ "工事中は、あたりの地名から「宮仲駅」になる予定だったが、近くの大きな集落の名をとって「大塚」になった。宮仲の名は、大塚〜池袋の線路をまたぐ「宮仲橋」に残る。"],
+["JRでは新宿に次いで乗る人が多い駅。",
+ "東口の「いけふくろう」は、1987年にJR発足を記念して置かれた。",
+ "サンシャイン60は1978年完成。1991年に都庁ができるまで日本一高いビルだった。",
+ "地名の由来ははっきりしない。袋のような窪地に池が多かったから、という説がある。"],
+["「目白」の名は、近くにあった目白不動に由来するとされる（白い馬の産地だったから、という説もある）。",
+ "1885年開業。駅前は学習院のキャンパス。",
+ "目黒駅と同じ1885年3月16日に開業した。",
+ "「目白不動」は今は金乗院にあり、目黒不動と同じく不動明王をまつる。"],
+["発車メロディは「鉄腕アトム」。近くに手塚プロダクションがあり、アトムは作中で2003年に高田馬場の科学省で生まれた設定。メロディも2003年に始まった。",
+ "1636年、三代将軍家光が旗本の馬術の練習場として馬場をつくったことが地名の由来。堀部安兵衛の「高田馬場の決闘」の舞台。",
+ "1910年開業。このあたりの地名は戸塚村だったが、「戸塚」は東海道本線の駅名にもう使われていたので、「高田馬場」になった。",
+ "駅名のもとになった馬場は、駅から1kmほど離れた所にあった。"],
+["大久保通りと職安通りを中心に、東京最大のコリアンタウンが広がる。",
+ "1914年開業で、大正時代にできた最初の山手線の駅。",
+ "300mほど西に、中央線の大久保駅（1895年開業）が先にあったので、「新」をつけて「新大久保」になった。",
+ "「大久保」の名は、窪地にあったので「窪」が「久保」になった、という説がある。"],
+["1日に乗り降りする人が世界一の駅として、ギネス世界記録に認定されている。各社を合わせた乗降客数は1日約353万人（2017年）。",
+ "1698年に甲州街道に置かれた宿場「内藤新宿」が名前の由来。日本橋から最初の宿場・高井戸まで約16kmと遠かったので、間につくられた。",
+ "1885年3月1日、品川〜赤羽を結ぶ日本鉄道品川線の駅として開業した。",
+ "宿場の内藤新宿は、一度廃止されたあと、1772年に宿場として再開された。"],
+["駅の近くに、直径約15mの大時計がついた「NTTドコモ代々木ビル」がそびえる。",
+ "1906年、中央線の前身・甲武鉄道の駅として開業し、山手線が止まるようになったのは1909年。駅の場所は千駄ヶ谷村だったが、当時は代々木村に駅がなかったので「代々木」と名づけられた。",
+ "山手線でいちばん標高が高い駅で、38.7m。ここから渋谷の谷（約15m）へ下っていく。",
+ "ドコモタワーは2000年完成。屋上の高さは240m、アンテナの先までは272m。"],
+["1924年に建った木造の洋風駅舎は都内でいちばん古い木造駅舎だったが、2020年に新しい駅舎に替わった。",
+ "代々木寄りに、皇室専用の「宮廷ホーム」がある。大正天皇が人目につかずに乗り降りできるよう造られた。",
+ "「原宿」は宿場を示す古い地名。今は町名から消えて、駅名に残っている。",
+ "竹下通りは長さ約350mの商店街。1977年に今の商店会ができた。"],
+["ハチ公は、亡くなった飼い主の上野英三郎博士を、10年近く駅で待ち続けた秋田犬。",
+ "今のハチ公像は2代目。1934年の初代は、戦争中の金属供出でなくなった。",
+ "スクランブル交差点は、多いときは1回の青信号で約3000人が渡ると言われる。",
+ "地名の由来には、盗賊を捕らえた武士が「渋谷」の姓をもらった話などいくつかの説がある。地名研究家は「塩谷の里」がなまったという説がいちばん有力としている。"],
+["1901年、ヱビスビールを出荷する貨物駅として開業し、1906年から人も乗れるようになった。駅名も町の名もビールの名前から来ている。",
+ "発車メロディは、ヱビスビールのCMでおなじみの映画「第三の男」のテーマ。",
+ "ビールは「YEBISU」、駅は「EBISU」と、つづりがちがう。",
+ "恵比寿は、もともと地名ではなかった。1890年に売り出されたビールに商売繁盛の神様「恵比寿」の名をつけ、それが駅名、町名になった。"],
+["目黒駅があるのは目黒区ではなく品川区。1885年の開業当時、目黒不動の最寄り駅だったことから目黒駅になった。",
+ "落語「目黒のさんま」の舞台。殿様が遠乗りの途中、目黒で食べたさんまに感激する話。",
+ "目白駅と同じ1885年3月16日に開業した。",
+ "目黒不動は、江戸の「五色不動」のひとつ。明治のころは参拝が行楽で、駅ができて行楽地としてにぎわった。"],
+["一区画5反（約5000㎡）の田んぼが広がっていたことが地名の由来、という説がある。",
+ "東急池上線のホームは、山手線のホームよりさらに上、地上4階ほどの高さにある。",
+ "1911年10月15日開業で、山手線の駅の中では遅いほう。大崎のあたりに工場が増え、乗る人が見込めるようになったため、とみられている。",
+ "池上線のホームが高いのは、山手線をまたいで白金・品川方面へ線路を延ばす計画があったから。計画は1934年に取りやめになった。"],
+["1901年開業。山手線の電車はすべて大井町の東京総合車両センターに所属していて、そこへの出入り口が大崎駅。だから「大崎止まり」の電車がある。",
+ "地名は1649〜50年の記録にもう出てくる。",
+ "名前の由来は、台地の端の「尾崎」が変わった、目黒川の河口に張り出していた大きな岬から、などの説がある。",
+ "りんかい線の起点で、湘南新宿ラインや埼京線も止まる。"],
+["品川駅があるのは品川区ではなく港区。",
+ "1872年、新橋〜横浜の正式開業より先に、品川〜横浜が仮開業した。品川駅は横浜駅とともに「日本で最初に開業した駅」と言われる。",
+ "1885年、品川〜赤羽の線路ができて、山手線の一部になった。",
+ "1896年に今の場所へ移った。"],
+["2020年開業の、山手線でいちばん新しい駅。折り紙をモチーフにした大屋根は隈研吾のデザイン。",
+ "まわりの再開発工事中に、明治のはじめに海の上に線路を通した「高輪築堤」の遺跡が見つかった。",
+ "駅名の公募の1位は「高輪」（8000件以上）。「高輪ゲートウェイ」は130位、36件だった。",
+ "駅名は、近くにあった江戸の入口「高輪大木戸」にちなんで、江戸の玄関口（ゲートウェイ）という意味を込めた。"],
+["1868年、西郷隆盛と勝海舟が江戸城の明け渡しを話し合った薩摩藩の蔵屋敷が、このあたりにあった。近くに「会見之地」の碑が立つ。",
+ "田んぼばかりだった所が東海道沿いの「町」になったので「田町」。地名としての田町は1962年以降なくなり、駅名だけが残った。",
+ "1909年12月16日、烏森駅（今の新橋駅）・浜松町駅と同じ日に開業した。",
+ "駅の西の三田には慶應義塾がある。1871年に芝の新銭座から、旧島原藩の中屋敷の跡へ移ってきた。"],
+["山手線のホームに小便小僧の像があり、地元のボランティアが毎月衣装を着せ替えている。12月はサンタ姿。",
+ "着せ替えは、地元の消防署から火災予防のPRを頼まれたのが始まり。3月と11月は消防士の服を着る。",
+ "羽田空港へ行く東京モノレールの始発駅。1964年9月17日、東京オリンピックの直前に開業した。",
+ "増上寺にいちばん近いJRの駅。",
+ "浜松町の名は、1696年に浜松出身の人が名主になったことから。"],
+["1872年に開業した日本で最初の鉄道（新橋〜横浜）の起点。当時の新橋停車場は今の汐留にあった。",
+ "SL広場の蒸気機関車C11は、鉄道開業100年の1972年に置かれた。今も毎日12時・15時・18時に汽笛を鳴らす。",
+ "今の新橋駅の前身は、1909年開業の「烏森駅」。1914年に東京駅ができたとき、もとの新橋停車場が「汐留駅」、烏森駅が「新橋駅」に名前を変えた。",
+ "地名は、江戸時代のはじめに汐留川に架けられた「新しい橋」から。"],
+["織田信長の弟、織田有楽斎の屋敷があったことが地名の由来、という説がある。",
+ "1910年開業。浜松町〜東京のレンガのアーチ高架は明治の終わりにできたもので、今も現役で使われている。",
+ "織田有楽斎の「有楽」は茶人としての号で、本名は長益。屋敷の跡地が「有楽原」と呼ばれた、という。",
+ "1957年のヒット曲『有楽町で逢いましょう』は、百貨店のそごうが有楽町に出店するときのキャンペーンのキャッチフレーズから生まれた。"],
+["夜はライトアップされた丸の内駅舎が見られる。",
+ "東京駅の開業は1914年12月20日。この日のゴールは、開業記念日のちょうど8日前。",
+ "丸の内駅舎は長さ約335m。端から端までゆっくり歩くと5分近くかかる。",
+ "ホームの線路脇には、東海道本線・東北本線などの起点を示す「0キロポスト」がいくつも置かれている。"]
+];
+const D=[
+"",
+["大手町・丸の内のビル街を抜けて北へ。東京〜神田の高架は1919年にできたもので、鉄筋コンクリートの表面にレンガのタイルを貼り、東京駅より南のレンガ高架と見た目をそろえている。",
+ "線路の東側、日本橋川のそばに2021年完成の常盤橋タワー（212m）。となりでは高さ約385mのトーチタワーを建設中で、できあがれば日本一高いビルになる（2028年完成予定）。",
+ "日本橋川にかかる常盤橋は、1877年にできた石の二連アーチ橋で、都内に残る石橋ではいちばん古い。東日本大震災でゆがみ、9年かけて直して2021年に通れるようになった。",
+ "日本橋川の上を走る首都高は地下に移す工事が進んでいて、2040年度ごろに高架がなくなる予定。"],
+["神田川を渡る。1912年完成の旧万世橋駅のレンガ高架を生かした「マーチエキュート神田万世橋」が近い。旧駅のホームは展望デッキになっていて、両側を電車が走り抜ける。",
+ "神田川にかかる万世橋は、1930年に架けられた鉄筋コンクリートのアーチ橋。明治のはじめには、江戸城の見附の石材で造った石橋があり「神田の眼鏡橋」と呼ばれた。",
+ "須田町のあたりは戦災で焼け残った一角で、あんこう鍋の「いせ源」、そばの「まつや」、鳥すきやきの「ぼたん」、甘味の「竹むら」など、戦前の建物の老舗が残る。",
+ "旧万世橋駅は1912年に中央線のターミナルとして開業した。1919年に東京駅までつながって途中駅になり、1943年に廃止された。駅舎は辰野金吾らの設計だった。"],
+["電気街を抜けて北へ。昭和通りの東側は、宝石の卸やジュエリーの店が集まる「ジュエリータウンおかちまち」。",
+ "秋葉原〜御徒町の高架下には、職人の工房や店が並ぶ「2k540 AKI-OKA ARTISAN」がある。名前は、東京駅から2.540kmの位置にあることから。",
+ "秋葉原〜御徒町の高架は、1925年に神田〜上野がつながり、山手線が輪になったときにできた区間。",
+ "御徒町駅の南口前の広場は「おかちまちパンダ広場」と呼ばれ、季節ごとのイベント会場にもなっている。"],
+["高架沿いにアメ横が続く。戦後の闇市から発展した商店街で、名前は飴屋が多かったから、あるいはアメリカの品が並んだから、と言われる。",
+ "アメ横は長さ約500〜600mで、約400の店が並ぶ。",
+ "上野駅の中央改札の上には、猪熊弦一郎の大きな壁画「自由」がある。戦後まもない1951年に描かれ、何度も修復されながら駅を見守ってきた。",
+ "上野駅の正面玄関がある今の駅舎は、関東大震災のあと1932年にできたもの。90年以上たった今も現役。"],
+["上野公園の東側を北へ。寛永寺や東京国立博物館の裏手にあたる。",
+ "鶯谷駅のあたりは、山手線・京浜東北線のほかにもたくさんの線路が並ぶ。南口を出て右の新坂を上った先が東京国立博物館。",
+ "上野駅は、台地の山の手と低地の下町の境目の崖に立っている。この区間は、その崖の下を歩く。",
+ "崖の上の寛永寺は1625年に天海が開いた寺。比叡山に対して「東叡山」と名乗り、徳川将軍6人が眠る。幕末の上野戦争で大部分が焼け、跡地が上野公園になった。"],
+["谷中霊園の近くを通る。徳川慶喜の墓もある広い霊園で、中ほどには幸田露伴の小説『五重塔』のモデルになった天王寺の五重塔が建っていた（1957年に放火で焼け、今は跡地）。",
+ "谷中霊園から鶯谷へ下る御隠殿坂の名は、寛永寺の住職の別邸「御隠殿」へ向かう坂だったことから。",
+ "霊園の中央を南北に通る「さくら通り」は、ソメイヨシノの老木が並ぶ桜並木。",
+ "日暮里駅の南口と天王寺を結ぶ階段の坂は「紅葉坂」。天王寺が紅葉の名所だったことから。"],
+["いちばん短い区間のひとつ。西日暮里では、地下鉄千代田線と日暮里・舎人ライナーが交わる。",
+ "日暮里駅の北口を出てすぐの「下御隠殿橋」は、たくさんの線路をまたぐ橋。新幹線や在来線など1日約2,500本の列車が下を通り、「トレインミュージアム」とも呼ばれる。",
+ "日暮里・舎人ライナーは2008年開業。運転士のいない自動運転で、足立区の見沼代親水公園まで9.7kmを結ぶ。",
+ "田端〜日暮里はもともと1.3km離れていて、あとから西日暮里駅が間に割り込んだ。"],
+["道灌山の崖沿い。太田道灌の出城があったと伝わる高台（遺構は残っていない）で、近くに開成学園がある。",
+ "田端駅の南口は台地の上（標高約20m）、北口は下（約6m）にある。南口のそばの石段「不動坂」は、かつて不動明王の石像と不動の滝があったことが名前の由来。",
+ "道灌山は江戸時代、秋の虫の音を聞く「虫聴き」の名所で、歌川広重の浮世絵にも描かれた。",
+ "田端駅の北口を出てすぐの「田端ふれあい橋」は、線路をまたぐ歩行者専用の橋。山手線・京浜東北線や新幹線を見下ろせる、電車の見物スポット。"],
+["田端から駒込へ。第二中里踏切から駒込駅までは、線路が築堤の上を走る。駒込駅の東側は深い谷で、昔はその底を谷田川が流れていた。",
+ "田端〜駒込のあいだには、山手線でただ1か所残る踏切「第二中里踏切」がある（駒込寄り）。近くで線路をまたぐ陸橋を建設中で、2029年度ごろに陸橋ができたら廃止される予定。",
+ "田端の高台には、芥川龍之介が1914年から亡くなる1927年まで暮らした家の跡がある。",
+ "駒込駅のホーム脇のツツジは、駅の開業を記念して植えられたのが始まりと言われる（1910年の開業時とも、翌1911年とも）。春は線路沿いの斜面が花で埋まる。"],
+["六義園の近くを通る。駒込〜巣鴨は、江戸時代に植木屋が並んだ染井のあたり。",
+ "駒込駅から歩いて2分ほどの所に、六義園の「染井門」がある。ふだんは閉まっていて、つつじの季節などに臨時で開く。正門は南側で、駅から歩いて7分ほど。",
+ "ソメイヨシノは接ぎ木で増やしたクローンで、どの木も同じ遺伝子を持つ。",
+ "巣鴨駅の南口のあたりには、江戸幕府最後の将軍・徳川慶喜の屋敷があった。1901年、山手線（当時の豊島線）の工事の騒音を嫌って、小日向（今の文京区）へ移った。"],
+["巣鴨から大塚へ。大塚に近づくと都電の線路が見えてくる。",
+ "大塚駅前から向原にかけての都電の線路沿いには、地元のボランティアが育てるバラが植えられていて、都内でいちばん品種が多いと言われる。",
+ "大塚駅の南口近くの天祖神社には、樹齢約600年の「夫婦銀杏」がある。戦災で焼けたあとによみがえり、地元の復興の象徴になった。",
+ "都電荒川線の愛称「東京さくらトラム」は2017年に決まった。沿線に桜の名所が多いことから。"],
+["池袋に近づくと、サンシャイン60が見えてくる。",
+ "サンシャイン60が建つ場所は、もとは東京拘置所で、戦後は巣鴨プリズンになった。1971年に拘置所が移り、1978年にサンシャイン60が完成した。",
+ "池袋駅は東口に西武、西口に東武がある。西武池袋線は1915年に武蔵野鉄道として開業し、のちに西武鉄道と合併して「西武」の名になった。",
+ "東口の西武百貨店の前身は、1940年に武蔵野鉄道が開いた「武蔵野デパート」。"],
+["池袋のにぎわいを抜けると、目白の落ち着いた住宅地へ。",
+ "線路の西側、池袋駅から歩いて5分ほどの所に自由学園明日館がある。フランク・ロイド・ライトと弟子の遠藤新の設計で、1922年に中央棟ができた。国の重要文化財。",
+ "西口側の東武東上線は、1914年に東上鉄道として開業。「東上」の「東」は方角ではなく「東京」のこと。",
+ "池袋は最初、分岐駅になる予定ではなかった。目白で分かれる計画が地元の反対で変わり、池袋が分岐駅になった。"],
+["学習院の敷地沿いを南へ。高田馬場の手前で神田川を渡る。",
+ "目白駅のそばの学習院の正門は、乃木館などとともに2009年に国の登録有形文化財になった。",
+ "学習院が目白に移ってきたのは1908年。",
+ "高田馬場駅前のBIG BOXは1974年開業。設計は黒川紀章で、もとはスポーツの施設として建てられた。"],
+["早稲田通りを越えて南へ。新大久保に近づくと韓国語の看板が増える。",
+ "百人町・大久保のあたりは、江戸時代は「大久保つつじ」の名所だった。鉄砲組百人隊が育てたつつじが江戸中で評判になり、見物客でにぎわった。戦災や宅地化で消えたが、2008年に館林に残っていた品種を植え戻している。",
+ "このあたりの「百人町」の名は、江戸時代に鉄砲組百人隊の屋敷が置かれたことから。今も2年に1度、火縄銃の行列「鉄砲組百人隊行列」が町を歩く（新宿区の無形民俗文化財）。",
+ "新大久保駅は1914年開業。山手線に電車が走り始めた1909年のあと、駅と駅の間に増やされた駅のひとつ。"],
+["大久保通りを越えて新宿へ。歌舞伎町の西側、JRの大ガードのあたりに出る。",
+ "新大久保駅のすぐ近くに皆中稲荷神社がある。江戸時代、この辺りに住んだ鉄砲組の侍がここの稲荷のお告げで百発百中になったので「皆中（みなあたる）」と呼ばれた、という言い伝えがあり、今は宝くじの当選祈願で知られる。",
+ "大ガードのそば、西口側の線路沿いに「思い出横丁」がある。戦後の闇市から始まった路地で、焼き鳥やもつ焼きの小さな店が並ぶ。",
+ "歌舞伎町の名は、戦後の復興で歌舞伎劇場を呼ぼうとした計画から。劇場はできなかったが、名前だけが残った。"],
+["新宿の南口を抜けて、ドコモタワーの足元へ。",
+ "新宿南口の上には、2016年開業のバスタ新宿がある。日本最大級の高速バスターミナルで、住所は新宿区ではなく渋谷区。",
+ "新宿南口の東側のタカシマヤタイムズスクエアは1996年開業。本館は地下1階・地上14階。",
+ "南口の西側の新宿サザンテラスは、小田急線の線路の上につくられた長さ約350mの遊歩道。"],
+["明治神宮の森に沿って歩く。都心とは思えないほど緑が深い。",
+ "明治神宮は1920年の創建。森は自然の林ではなく、全国から集まった約10万本の献木を、約11万人の奉仕で植えた人工の森。100年かけて今の姿になった。",
+ "原宿駅の前で線路をまたぐ神宮橋を渡ると、明治神宮の南参道の入口。原宿駅は明治神宮ができたあと、1924年に今の場所へ移って神宮の玄関口になった。",
+ "明治神宮の初詣は、例年、参拝者数が日本一と言われる。"],
+["原宿から渋谷へ。線路沿いの宮下公園は、1960年代に東京で初めての屋上公園になった場所。今は商業施設MIYASHITA PARKの屋上にある。",
+ "渋谷に近づくと、渋谷スクランブルスクエアが見えてくる。屋上の展望台SHIBUYA SKYは地上約229m。",
+ "渋谷川は、東京オリンピックのころから渋谷駅より上流が暗渠（地下の水路）になり、今は渋谷駅の南の稲荷橋から地上を流れる。",
+ "MIYASHITA PARKは長さ約330m。地上約17mの屋上が渋谷区立の公園で、下に店が入り、原宿側の端はホテルになっている。"],
+["渋谷から南へ、渋谷川に沿って恵比寿へ向かう。",
+ "渋谷ストリームから代官山方面へ、渋谷川沿いに約600mの遊歩道「渋谷リバーストリート」が続く。東横線が地下にもぐったあとの線路跡を使っている。",
+ "渋谷ストリームは、東横線の旧渋谷駅の跡地に2018年に開業した。国道246号をまたぐデッキには、旧駅の「かまぼこ屋根」を再現した飾りがある。",
+ "恵比寿駅の西口の駅ビル脇には、あぐらをかいて笑うえびす像がある。1975年11月に置かれたもので、台座の下には賽銭箱もある。"],
+["恵比寿から目黒へ。線路の東側には、1988年まで動いていたヱビスビール工場の跡地を再開発した恵比寿ガーデンプレイス（1994年開業）がある。",
+ "恵比寿駅からガーデンプレイスまでは約400m。屋根つきの動く歩道「恵比寿スカイウォーク」で約5分。",
+ "目黒駅前から西へ下る行人坂は、権之助坂ができる前は江戸から目黒へ向かう大事な道で、坂の下で目黒川を太鼓橋で渡ると目黒不動へ向かえた。",
+ "線路沿いの上大崎2丁目あたりは「長者丸」と呼ばれる住宅地。室町時代にこのあたりに住んだという「白金長者」の言い伝えが、名前のもとと言われる。"],
+["目黒から坂を下りて五反田へ。途中で目黒川を渡る。川の両岸は桜並木で、春は花見の名所。",
+ "目黒駅を出てすぐ、線路の東側の上大崎3丁目のあたりは、城南五山のひとつ「花房山」。明治・大正の外交官、花房義質の別邸があったことから、こう呼ばれる。今も大使館などがある静かな住宅地。",
+ "目黒〜品川の山手線の内側の高台には「城南五山」と呼ばれる邸宅街がある。島津山・池田山・花房山・御殿山・八ツ山の5つで、五反田駅のまわりには島津山と池田山がある。池田山は、岡山藩池田家の下屋敷があったことから。",
+ "目黒川の桜並木は、池尻大橋の近くから下流へ約4km、ソメイヨシノ約800本。",
+ "島津山の清泉女子大学の本館は、1917年に完成した旧島津公爵邸。設計は東京駅の辰野金吾の師、ジョサイア・コンドルで、国の重要文化財。"],
+["目黒川沿いのオフィス街を抜けて大崎へ。",
+ "明治から大正にかけて、目黒川沿いの大崎には工場が集まった。工場が移ったあと1982年に副都心に指定され、1987年の大崎ニューシティから再開発が進んだ。",
+ "五反田〜大崎の目黒川沿いでは、12月4日から2027年1月31日まで「目黒川みんなのイルミネーション」が開かれていて、桜並木が桜色に光る（17時〜22時）。電気は使用済みの食用油から作った燃料でまかなう。",
+ "大崎駅の西側、目黒川に向かう台地の先には、約5000年前の縄文時代の貝塚「居木橋遺跡」がある。名前は目黒川にかかる居木橋に残る。"],
+["いちばん長い区間。ここを越えれば、のこりは6駅。",
+ "品川駅の手前、京急の北品川駅のそばで線路をまたぐのが八ツ山橋。1954年の映画『ゴジラ』で、品川に上陸したゴジラが八ツ山橋の下をくぐる列車を壊した場面で知られる。",
+ "御殿山は、江戸時代に将軍家の「品川御殿」があったことが地名の由来。御殿がなくなったあとも、桜の名所として知られた。",
+ "1853年にペリーが来たあと、品川台場を築く土を取るために御殿山の斜面が削られた。戦後は御殿山にソニーの本社があった。"],
+["品川駅の東側は高層ビル街。線路沿いを北へ。1872年に品川駅ができたころは、駅のすぐ東が海だった。",
+ "線路の東側は高輪ゲートウェイシティ。2026年3月28日に全面開業し、文化施設「MoN Takanawa」もこの日に開館した。",
+ "線路の東側に建つ2本の高層ビルは「THE LINKPILLAR」。1が2025年3月、2が2026年3月28日に開業した。",
+ "工事中に見つかった高輪築堤の一部は現地で保存されていて、2027年度ごろに公開される予定。"],
+["高輪ゲートウェイから田町へは第一京浜を北へ。この道は江戸時代の東海道がもとになっている。",
+ "近くの泉岳寺には赤穂浪士の墓があり、毎年12月14日の討ち入りの日を中心に義士祭が開かれる。",
+ "第一京浜の西側には、家光のころ、巨石や木材を運ぶ牛持ちの人たちに土地が与えられた「車町（牛町）」があった。",
+ "高輪ゲートウェイシティは、品川駅の北に広がっていた車両基地の跡地につくられた街。"],
+["田町から浜松町へ。浜松町駅の西側の丘には、1958年開業の東京タワーが建つ。",
+ "浜松町駅の北口のすぐ横は旧芝離宮恩賜庭園。1678年に老中・大久保忠朝が屋敷に造った庭が始まりの大名庭園。",
+ "田町駅を出て第一京浜を北へ進むとすぐの「札の辻」交差点は、江戸時代に幕府のお触れを掲げる高札場があったことが名前の由来。",
+ "浜松町駅の西、第一京浜から少し入った所に増上寺の大門が立つ。今の門は1937年に、昔の大門をまねて1.5倍の大きさの鉄骨鉄筋コンクリートで建て直したもの。"],
+["浜松町から新橋へ。汐留の高層ビル群が並ぶ。",
+ "汐留には、日本で最初の鉄道駅・新橋停車場の駅舎が2003年に復元されている。中では床のガラスごしに当時の基礎石が見え、すぐそばに鉄道の起点「0哩標識」の地点がある。",
+ "汐留の名は、川が土橋で行き止まりになり、潮の満ち引きがそこで止まったことから、と案内板で説明されている。",
+ "汐留の日本テレビタワーの壁には、宮崎駿がデザインした「日テレ大時計」がある。高さ約12mで、決まった時刻にからくりが3分ほど動く。"],
+["新橋から有楽町へ。明治の終わりにできたレンガのアーチ高架が続き、高架下には「日比谷OKUROJI」などの店が入っている。",
+ "線路の西側、日比谷公園の向かいに帝国ホテル。1890年開業で、1923年にできた2代目はフランク・ロイド・ライトの設計（玄関部分は愛知県の明治村に移されている）。",
+ "日比谷の名は、海苔の養殖に使う竹や木の枝「ひび」から。このあたりは中世まで「日比谷入江」という海だった。",
+ "家康が江戸城を築いたとき、神田山を崩した土で日比谷入江を埋め立てた。日比谷濠は入江のなごり。"],
+["有楽町から東京へ。12月12日は「丸の内イルミネーション」の期間中で、丸の内仲通りの並木がシャンパンゴールドに光っている（16時から点灯）。",
+ "線路沿いに東京国際フォーラム。旧都庁の跡地に建ち、1989年の国際コンペで選ばれたラファエル・ヴィニオリの設計。船の形をしたガラス棟は長さ200m以上ある。",
+ "丸の内南口の前のKITTEは、1931年完成の旧東京中央郵便局の局舎の一部を残して建てたJPタワーの中にあり、2013年に開業した。局舎の設計は吉田鉄郎。",
+ "丸の内仲通りの三菱一号館は、1894年にジョサイア・コンドルが設計した丸の内初のオフィスビルを、2009年に元の設計どおり復元したもの。赤レンガの建物が並んだ丸の内は「一丁倫敦」と呼ばれた。"]
+];
+const N=S.length, KEY="yamanote-walk-1212-ev", MAXEV=2*(N-1);
+const BIG=new Set([0,4,12,16,19,24]);
+/* T：記録した時刻の列。T[0]=東京発、T[2i-1]=i番目の駅に着いた、T[2i]=i番目の駅を出た */
+let T=[];
+try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(v))T=v.filter(x=>typeof x==="number").slice(0,MAXEV)}catch(e){T=[]}
+let done=0,cur=0;
+function state(){const ev=T.length;done=ev===0?0:Math.floor(ev/2)+1;cur=ev===0?0:ev%2?(ev+1)/2:ev/2}
+state();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const q=n=>encodeURIComponent("JR"+n+"駅");
+const walkTo=i=>`https://www.google.com/maps/dir/?api=1&destination=${S[i][1]},${S[i][2]}&travelmode=walking`;
+const leg=i=>`https://www.google.com/maps/dir/?api=1&origin=${S[i-1][1]},${S[i-1][2]}&destination=${S[i][1]},${S[i][2]}&travelmode=walking`;
+const jy=i=>"JY"+String(i>=N-1?1:i+1).padStart(2,"0");
+const km=i=>S.slice(1,i+1).reduce((a,s)=>a+s[5],0);
+const TOTAL=km(N-1);
+const mins=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const DAY=new Date(2026,11,12).getTime();
+const mid=ms=>{const d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const base=()=>T.length?mid(T[0]):Date.now()<DAY?DAY:mid(Date.now());
+const plan=t=>base()+mins(t)*60000;
+const walk=i=>mins(S[i][3])-mins(S[i-1][4]);
+const stay=i=>S[i][4]&&S[i][3]?mins(S[i][4])-mins(S[i][3]):0;
+const fmt=ms=>{const d=new Date(ms);return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}};
+
+/* 見込み時刻：記録した時刻はそのまま、まだの所は歩く時間・撮影時間を足す。次に押すはずの時刻を過ぎていれば現在時刻に合わせる */
+function project(){
+  const now=Date.now(),ev=T.length,E=[];
+  const at=(k,guess)=>k<ev?T[k]:k===ev?Math.max(guess,now):guess;
+  E[0]={dep:at(0,plan("7:00")),depReal:ev>0};
+  for(let i=1;i<N;i++){
+    const arr=at(2*i-1,E[i-1].dep+walk(i)*60000);
+    E[i]={arr,arrReal:2*i-1<ev};
+    if(i<N-1){E[i].dep=at(2*i,arr+stay(i)*60000);E[i].depReal=2*i<ev}
+  }
+  return E;
+}
+
+function tips(list){return `<div class="tips">${list.filter(x=>x[1]&&x[1].length).map(([h,t])=>`<div><h3>${esc(h)}</h3>${[].concat(t).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`).join("")}</div>`}
+function sign(i,lab,right){
+  const p=S[i-1]||S[N-2],n=S[i+1];
+  return `<div class="sign"><div class="lab"><span>${lab}</span><span>${right}</span></div>
+  <div class="nm">${esc(S[i][0])}</div>
+  <div class="bar"><span>← ${esc(p[0])}</span><span class="no">${jy(i)}</span><span>${n?esc(n[0])+" →":"ゴール"}</span></div></div>`;
+}
+function renderNow(){
+  const el=document.getElementById("now"),E=project(),ev=T.length;
+  const stat=(a,b,c)=>`<div class="stat"><div><small>${a[0]}</small><b>${a[1]}</b></div><div><small>${b[0]}</small><b>${b[1]}</b></div><div><small>${c[0]}</small><b>${c[1]}</b></div></div>`;
+  const goal=["ゴール見込み",fmt(E[N-1].arr)];
+  const undo='<button class="undo" id="undo">ひとつ戻す</button>';
+  let h;
+  if(ev>=MAXEV){
+    const tot=Math.round((T[MAXEV-1]-T[0])/60000);
+    h=`<div class="sign"><div class="lab"><span>ゴール ${fmt(T[MAXEV-1])}</span><span>30駅</span></div><div class="nm">東京</div><div class="bar"><span>おつかれさま</span><span class="no">JY01</span><span>一周達成</span></div></div>
+    <p class="plan">${fmt(T[0])} に出発して、${Math.floor(tot/60)}時間${tot%60}分で一周しました。</p>
+    <div class="btns"><button class="btn main" id="again" style="grid-column:1/-1">ゴールの演出をもう一度</button></div>${undo}`+tips([["東京駅の豆知識",M[N-1]]]);
+  }else if(ev===0){
+    h=sign(0,"スタート",`${fmt(E[0].dep)} 発`)+stat(["全体",TOTAL.toFixed(1)+"km"],["駅","30駅"],goal)+
+    `<p class="plan">${esc(S[0][6])}。出発したら下のボタンを押すと、その時刻からあとの時刻を組み直します。</p>
+    <div class="btns"><a class="btn" href="${walkTo(0)}">東京駅への道<br>（Googleマップ）</a><button class="btn main" id="arr">出発した</button></div>`+tips([["東京駅の豆知識",M[0]],["最初の道中（→ 神田）",D[1]]]);
+  }else if(ev%2){
+    const i=cur;
+    h=sign(i,`次の駅（${i}/${N-1}）・歩いている`,`${fmt(E[i].arr)} 着ごろ`)+stat(["この区間",S[i][5].toFixed(1)+"km"],["のこり",(TOTAL-km(i-1)).toFixed(1)+"km"],goal)+
+    `${S[i][6]?`<p class="plan">${esc(S[i][6])}</p>`:""}
+    <div class="btns"><a class="btn" href="${walkTo(i)}">次の駅への道<br>（Googleマップ）</a><button class="btn main" id="arr">${esc(S[i][0])}に着いた</button></div>${undo}`+tips([[`道中（${S[i-1][0]} → ${S[i][0]}）`,D[i]],[`次の駅・${S[i][0]}の豆知識`,M[i]]]);
+  }else{
+    const i=cur;
+    h=sign(i,`いまの駅（${i}/${N-1}）・撮影中`,`${fmt(E[i].dep)} 発ごろ`)+stat(["着いた",fmt(T[ev-1])],["のこり",(TOTAL-km(i)).toFixed(1)+"km"],goal)+
+    `${S[i][6]?`<p class="plan">${esc(S[i][6])}</p>`:""}
+    <div class="btns"><a class="btn" href="${leg(i+1)}">${esc(S[i+1][0])}への道<br>（Googleマップ）</a><button class="btn main" id="arr">${esc(S[i][0])}を出発</button></div>${undo}`+tips([[`${S[i][0]}の豆知識`,M[i]],[`次の道中（→ ${S[i+1][0]}）`,D[i+1]]]);
+  }
+  el.innerHTML=h;
+  const a=document.getElementById("arr");if(a)a.onclick=()=>setEv(ev+1);
+  const u=document.getElementById("undo");if(u)u.onclick=()=>setEv(ev-1);
+  const g=document.getElementById("again");if(g)g.onclick=celebrate;
+}
+
+/* 30秒ごとに描き直しても、開いた「話のネタ」は開いたままにする */
+const openTips=new Set();
+document.getElementById("tt").addEventListener("toggle",e=>{const d=e.target;if(d.tagName!=="DETAILS")return;const i=+d.dataset.i;d.open?openTips.add(i):openTips.delete(i)},true);
+function renderTT(){
+  const E=project();
+  document.getElementById("tt").innerHTML=S.map((s,i)=>{
+    const e=E[i];
+    const fin=i===N-1?e.arrReal:e.depReal;
+    const here=i>0&&e.arrReal&&!fin;
+    const cls=fin?"done":i===cur?"next":"";
+    const main=i===0?e.dep:e.arr;
+    let sub;
+    if(i===0)sub=e.depReal?"出発した":"発";
+    else if(i===N-1)sub=e.arrReal?"着いた":"着";
+    else sub=`${fmt(e.dep)} 発${e.depReal?"した":""}`;
+    const tag=here?'<small class="brk">撮影中</small>':"";
+    return `<li class="${cls}"><div class="t">${fmt(main)}<small>${sub}</small></div>
+    <div class="s"><span>${esc(s[0])}</span><small>${i?s[5].toFixed(1)+"km ・ ":""}${i?`<a href="${leg(i)}">前の駅からの道</a>`:"スタート"}</small>${tag}${s[6]?`<small class="brk2">${esc(s[6])}</small>`:""}<details data-i="${i}" ${openTips.has(i)?"open":""}><summary>話のネタ</summary>${D[i]&&D[i].length?`<p><b>道中</b>${[].concat(D[i]).map(esc).join("<br>")}</p>`:""}<p><b>豆知識</b>${M[i].map(esc).join("<br>")}</p></details></div>
+    <button class="chk" data-i="${i}" aria-label="${esc(s[0])}まで記録する" aria-pressed="${!!fin}">✓</button></li>`}).join("");
+}
+/* 丸：その駅を出たところまで記録（ゴールは着いたところまで）。済んだ駅の丸は、その駅に着く前まで戻す */
+document.getElementById("tt").addEventListener("click",e=>{
+  const b=e.target.closest(".chk");if(!b)return;
+  const i=+b.dataset.i,end=i===0?1:i===N-1?MAXEV:2*i+1;
+  const k=T.length>=end?(i===0?0:2*i-1):end;
+  /* 2つ以上の駅をまとめて変えるときは、間違えて押していないか、もう一度押してもらう */
+  if(Math.abs(k-T.length)>2&&armed!==i){
+    armed=i;document.querySelectorAll(".chk.arm").forEach(x=>x.classList.remove("arm"));b.classList.add("arm");
+    toast(k>T.length?`${S[i][0]}までまとめて記録します。もう一度押すと決定`:`${S[i][0]}の前まで記録を戻します。もう一度押すと決定`);
+    clearTimeout(armT);armT=setTimeout(()=>{armed=-1;b.classList.remove("arm")},5000);return;
+  }
+  armed=-1;clearTimeout(armT);clearTimeout(toastT);document.getElementById("toast").className="";setEv(k);
+});
+let armed=-1,armT=0,toastT=0;
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.className="on";clearTimeout(toastT);toastT=setTimeout(()=>t.className="",4000)}
+
+const svg=document.getElementById("map");
+/* 駅の緯度経度を画面の座標にする */
+function proj(W,H,pad){
+  const kx=Math.cos(35.68*Math.PI/180);
+  const xs=S.map(s=>s[2]*kx),ys=S.map(s=>-s[1]);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const sc=Math.min((W-pad*2)/(maxX-minX),(H-40)/(maxY-minY));
+  const ox=(W-(maxX-minX)*sc)/2,oy=(H-(maxY-minY)*sc)/2;
+  return S.map((s,i)=>[ox+(xs[i]-minX)*sc,oy+(ys[i]-minY)*sc]);
+}
+function drawMap(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const P=proj(W,H,W<520?54:84);
+  const cx=P.reduce((a,p)=>a+p[0],0)/N,cy=P.reduce((a,p)=>a+p[1],0)/N;
+  const path=a=>a.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
+  const walked=P.slice(0,Math.max(1,done));
+  let h=`<path d="${path(P)}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(walked.length>1)h+=`<path d="${path(walked)}" fill="none" stroke="var(--g)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`;
+  P.forEach((p,i)=>{
+    if(i===N-1)return;
+    const isNext=T.length<MAXEV&&i===cur;
+    const r=BIG.has(i)?7:5;
+    h+=`<circle cx="${p[0]}" cy="${p[1]}" r="${isNext?9:r}" fill="${i<done?"var(--g)":"var(--bg)"}" stroke="${isNext?"var(--red)":"var(--ink)"}" stroke-width="${isNext?3:2}" ${isNext?'class="walk"':""}/>`;
+    if(W>=520||BIG.has(i)||isNext){
+      const dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;
+      const tx=p[0]+dx/l*14,ty=p[1]+dy/l*14+4;
+      const anc=dx/l>0.3?"start":dx/l<-0.3?"end":"middle";
+      const fs=BIG.has(i)||isNext?14:12;
+      h+=`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}" font-size="${fs}" font-weight="${BIG.has(i)||isNext?700:500}" fill="${isNext?"var(--red)":"var(--ink)"}" paint-order="stroke" stroke="var(--bg)" stroke-width="4">${esc(S[i][0])}</text>`;
+    }
+  });
+  svg.innerHTML=h;
+}
+const mapObs=new ResizeObserver(drawMap);mapObs.observe(svg);
+
+/* 記録の数を k にする。増やす分は今の時刻 */
+function setEv(k){k=Math.min(MAXEV,Math.max(0,k));const was=T.length,now=Date.now();if(k<T.length)T=T.slice(0,k);else while(T.length<k)T.push(now);state();save();renderNow();renderTT();drawMap();if(k===MAXEV&&was<MAXEV)celebrate()}
+/* ゴールの演出：夜の東京駅に合わせた深い緑の画面で、山手線の輪が東京から一周ぶん描かれ、駅が順に灯る。最後に記録と紙吹雪 */
+let finRAF=0,finTimers=[];
+function celebrate(){
+  if(T.length<MAXEV)return;
+  const f=document.getElementById("fin"),reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  finTimers.forEach(clearTimeout);finTimers=[];cancelAnimationFrame(finRAF);
+  const P=proj(300,380,24),d=P.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("")+"Z";
+  const DUR=2.8;
+  document.getElementById("finSvg").innerHTML=`<path d="${d}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8" stroke-linejoin="round"/>
+  <path id="finLine" d="${d}" fill="none" stroke="#80c241" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`+
+  P.slice(0,N-1).map((p,i)=>`<circle class="fd" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${BIG.has(i)?6:4}" style="transition-delay:${(i/(N-1)*DUR).toFixed(2)}s"/>`).join("");
+  const tot=Math.round((T[MAXEV-1]-T[0])/60000);
+  document.getElementById("finStats").innerHTML=`<div><small>かかった時間</small><b>${Math.floor(tot/60)}時間${tot%60}分</b></div>`;
+  f.className="on";
+  const line=document.getElementById("finLine"),len=line.getTotalLength();
+  line.style.strokeDasharray=len;line.style.strokeDashoffset=reduce?0:len;
+  void f.offsetWidth;
+  f.classList.add("show");
+  document.getElementById("finClose").focus();
+  if(reduce){f.classList.add("lit","txt");return}
+  finTimers.push(setTimeout(()=>{line.style.transition=`stroke-dashoffset ${DUR}s cubic-bezier(.45,0,.3,1)`;line.style.strokeDashoffset=0;f.classList.add("lit")},350));
+  finTimers.push(setTimeout(()=>{f.classList.add("txt");confetti()},350+DUR*1000));
+}
+function confetti(){
+  const c=document.getElementById("finFx"),x=c.getContext("2d"),r=devicePixelRatio||1;
+  const W=c.clientWidth,H=c.clientHeight;c.width=W*r;c.height=H*r;x.scale(r,r);
+  const col=["#80c241","#b6e27a","#ffffff","#f2d16b"];
+  const ps=Array.from({length:110},()=>({x:Math.random()*W,y:-20-Math.random()*H*.6,vx:(Math.random()-.5)*1.2,vy:1.6+Math.random()*2.2,a:Math.random()*6.28,va:(Math.random()-.5)*.2,w:5+Math.random()*5,h:8+Math.random()*6,c:col[Math.random()*4|0]}));
+  const t0=performance.now();
+  const step=t=>{
+    x.clearRect(0,0,W,H);
+    const fade=Math.max(0,Math.min(1,(7000-(t-t0))/1500));
+    ps.forEach(p=>{p.x+=p.vx+Math.sin((t/600)+p.a);p.y+=p.vy;p.a+=p.va;
+      x.save();x.globalAlpha=fade;x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2*Math.abs(Math.cos(p.a)),p.w,p.h*Math.abs(Math.cos(p.a))+1);x.restore()});
+    if(fade>0)finRAF=requestAnimationFrame(step);else x.clearRect(0,0,W,H);
+  };
+  finRAF=requestAnimationFrame(step);
+}
+function closeFin(){const f=document.getElementById("fin");if(!f.className)return;finTimers.forEach(clearTimeout);cancelAnimationFrame(finRAF);f.className=""}
+document.getElementById("finClose").onclick=closeFin;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeFin()});
+
+renderNow();renderTT();
+setInterval(()=>{if(T.length<MAXEV){renderNow();renderTT()}},30000);
+}
+</script>
+</body>
+</html>
