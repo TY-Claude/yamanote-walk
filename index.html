@@ -436,7 +436,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}};
 /* 見込み時刻：記録した時刻はそのまま、まだの所は歩く時間・撮影時間を足す。次に押すはずの時刻を過ぎていれば現在時刻に合わせる */
 function project(){
   const now=Date.now(),ev=T.length,E=[];
-  const at=(k,guess)=>k<ev?T[k]:k===ev?Math.max(guess,now):guess;
+  const at=(k,guess)=>k<ev?T[k]:k===ev&&ev>0?Math.max(guess,now):guess;
   E[0]={dep:at(0,plan("7:00")),depReal:ev>0};
   for(let i=1;i<N;i++){
     const arr=at(2*i-1,E[i-1].dep+walk(i)*60000);
