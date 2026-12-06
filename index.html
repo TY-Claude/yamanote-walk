@@ -589,7 +589,7 @@ function drawGeo(){
   const passed=new Set(S.slice(0,done).map((_,i)=>WARD[i])),cw=isEnd?null:WARD[cur];
   let h=`<rect x="${x0}" y="${y0}" width="${w}" height="${hh}" fill="#eef0ec"/>`;
   for(let tx=Math.floor(x0/256);tx<=Math.floor(x1/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor(y1/256);ty++)
-    h+=`<image href="https://cyberjapandata.gsi.go.jp/xyz/pale/${GZ}/${tx}/${ty}.png" x="${tx*256}" y="${ty*256}" width="256.5" height="256.5"/>`;
+    h+=`<image href="tiles/${GZ}/${tx}/${ty}.png" x="${tx*256}" y="${ty*256}" width="256.5" height="256.5"/>`;
   h+=`<path d="${ROUTE.map(line).join("")}" fill="none" stroke="#3d5566" stroke-opacity=".7" stroke-width="3.5" stroke-dasharray="7 6" stroke-linejoin="round" stroke-linecap="round"/>`;
   const Wk=ROUTE.slice(0,Math.max(0,done-1));
   if(Wk.length)h+=`<path d="${Wk.map(line).join("")}" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${Wk.map(line).join("")}" fill="none" stroke="#2b7bd6" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
