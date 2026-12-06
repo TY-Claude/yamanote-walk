@@ -40,7 +40,7 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 .btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font:inherit;font-weight:700;font-size:16px;text-decoration:none;border:2px solid var(--gd);background:transparent;color:var(--gd);cursor:pointer;padding:6px 10px;text-align:center}
 .btn.main{background:var(--g);border-color:var(--g);color:#13240b}
 .btn:focus-visible,.chk:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.undos{display:flex;justify-content:space-between;gap:12px}.undo{background:none;border:0;color:var(--sub);font:inherit;font-size:14px;text-decoration:underline;margin-top:8px;cursor:pointer;min-height:44px}
+.resetbox{text-align:center;margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--line)}.resetbox .undo{margin:0}.undo{background:none;border:0;color:var(--sub);font:inherit;font-size:14px;text-decoration:underline;margin-top:8px;cursor:pointer;min-height:44px}
 /* 地図 */
 .fig{position:relative;height:min(118vw,560px)}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -122,6 +122,7 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--sub)}
   <ol class="tt" id="tt"></ol>
 </section>
 
+<div class="resetbox" id="resetbox" hidden><button class="undo" id="reset">チェックを全部消して、最初からやり直す</button></div>
 <footer>歩く時間は時速4kmで計算しています。チェックはこのスマホの中だけに残ります。</footer>
 </div>
 
@@ -468,7 +469,7 @@ function renderNow(){
   const el=document.getElementById("now"),E=project(),ev=T.length;
   const stat=(a,b,c)=>`<div class="stat"><div><small>${a[0]}</small><b>${a[1]}</b></div><div><small>${b[0]}</small><b>${b[1]}</b></div><div><small>${c[0]}</small><b>${c[1]}</b></div></div>`;
   const goal=["ゴール見込み",fmt(E[N-1].arr)];
-  const undo='<div class="undos"><button class="undo" id="undo">ひとつ戻す</button><button class="undo" id="reset">最初からやり直す</button></div>';
+  const undo='<button class="undo" id="undo">ひとつ戻す</button>';
   let h;
   if(ev>=MAXEV){
     const tot=Math.round((T[MAXEV-1]-T[0])/60000);
@@ -493,7 +494,7 @@ function renderNow(){
   el.innerHTML=h;
   const a=document.getElementById("arr");if(a)a.onclick=()=>setEv(ev+1);
   const u=document.getElementById("undo");if(u)u.onclick=()=>setEv(ev-1);
-  const rs=document.getElementById("reset");if(rs)rs.onclick=()=>{if(confirm("チェックをすべて消して、スタート前に戻しますか？\n（元には戻せません）")){setEv(0);scrollTo(0,0)}};
+  document.getElementById("resetbox").hidden=!ev;const rs=document.getElementById("reset");rs.onclick=()=>{if(confirm("チェックをすべて消して、スタート前に戻しますか？\n（元には戻せません）")){setEv(0);scrollTo(0,0)}};
   const g=document.getElementById("again");if(g)g.onclick=celebrate;
 }
 
