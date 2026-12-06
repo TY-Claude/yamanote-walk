@@ -110,7 +110,7 @@ footer{padding:20px 0 40px;font-size:13px;color:var(--sub)}
   <ol class="tt" id="tt"></ol>
 </section>
 
-<footer>歩く時間は時速4km、撮影は各駅5分（新宿は少し長め、池袋は昼食、渋谷は休憩）で計算しています。チェックはこのスマホの中だけに残ります。</footer>
+<footer>歩く時間は時速4kmで計算しています。チェックはこのスマホの中だけに残ります。</footer>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -433,7 +433,7 @@ const stay=i=>S[i][4]&&S[i][3]?mins(S[i][4])-mins(S[i][3]):0;
 const fmt=ms=>{const d=new Date(ms);return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}};
 
-/* 見込み時刻：記録した時刻はそのまま、まだの所は歩く時間・撮影時間を足す。次に押すはずの時刻を過ぎていれば現在時刻に合わせる */
+/* 見込み時刻：記録した時刻はそのまま、まだの所は歩く時間・駅での時間を足す。次に押すはずの時刻を過ぎていれば現在時刻に合わせる */
 function project(){
   const now=Date.now(),ev=T.length,E=[];
   const at=(k,guess)=>k<ev?T[k]:k===ev&&ev>0?Math.max(guess,now):guess;
@@ -475,7 +475,7 @@ function renderNow(){
     <div class="btns"><a class="btn" href="${walkTo(i)}">次の駅への道<br>（Googleマップ）</a><button class="btn main" id="arr">${esc(S[i][0])}に着いた</button></div>${undo}`+tips([[`道中（${S[i-1][0]} → ${S[i][0]}）`,D[i]],[`次の駅・${S[i][0]}の豆知識`,M[i]]]);
   }else{
     const i=cur;
-    h=sign(i,`いまの駅（${i}/${N-1}）・撮影中`,`${fmt(E[i].dep)} 発ごろ`)+stat(["着いた",fmt(T[ev-1])],["のこり",(TOTAL-km(i)).toFixed(1)+"km"],goal)+
+    h=sign(i,`いまの駅（${i}/${N-1}）`,`${fmt(E[i].dep)} 発ごろ`)+stat(["着いた",fmt(T[ev-1])],["のこり",(TOTAL-km(i)).toFixed(1)+"km"],goal)+
     `${S[i][6]?`<p class="plan">${esc(S[i][6])}</p>`:""}
     <div class="btns"><a class="btn" href="${leg(i+1)}">${esc(S[i+1][0])}への道<br>（Googleマップ）</a><button class="btn main" id="arr">${esc(S[i][0])}を出発</button></div>${undo}`+tips([[`${S[i][0]}の豆知識`,M[i]],[`次の道中（→ ${S[i+1][0]}）`,D[i+1]]]);
   }
@@ -493,14 +493,13 @@ function renderTT(){
   document.getElementById("tt").innerHTML=S.map((s,i)=>{
     const e=E[i];
     const fin=i===N-1?e.arrReal:e.depReal;
-    const here=i>0&&e.arrReal&&!fin;
     const cls=fin?"done":i===cur?"next":"";
     const main=i===0?e.dep:e.arr;
     let sub;
     if(i===0)sub=e.depReal?"出発した":"発";
     else if(i===N-1)sub=e.arrReal?"着いた":"着";
     else sub=`${fmt(e.dep)} 発${e.depReal?"した":""}`;
-    const tag=here?'<small class="brk">撮影中</small>':"";
+    const tag="";
     return `<li class="${cls}"><div class="t">${fmt(main)}<small>${sub}</small></div>
     <div class="s"><span>${esc(s[0])}</span><small>${i?s[5].toFixed(1)+"km ・ ":""}${i?`<a href="${leg(i)}">前の駅からの道</a>`:"スタート"}</small>${tag}${s[6]?`<small class="brk2">${esc(s[6])}</small>`:""}<details data-i="${i}" ${openTips.has(i)?"open":""}><summary>話のネタ</summary>${D[i]&&D[i].length?`<p><b>道中</b>${[].concat(D[i]).map(esc).join("<br>")}</p>`:""}<p><b>豆知識</b>${M[i].map(esc).join("<br>")}</p></details></div>
     <button class="chk" data-i="${i}" aria-label="${esc(s[0])}まで記録する" aria-pressed="${!!fin}">✓</button></li>`}).join("");
